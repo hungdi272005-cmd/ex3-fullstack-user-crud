@@ -1,0 +1,90 @@
+{
+  "info": {
+    "name": "Ex3 FullStack - User API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001" },
+    { "key": "userId", "value": "" },
+    { "key": "testEmail", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 POST - Create user",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Nguyễn Văn A\",\"age\":20,\"email\":\"ex3-{{$guid}}@example.com\",\"address\":\"Hà Nội\"}" },
+        "url": "{{baseUrl}}/api/users"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "const user = pm.response.json().data;",
+        "pm.test('Response has ID', () => pm.expect(user._id).to.be.a('string'));",
+        "pm.collectionVariables.set('userId', user._id);",
+        "pm.collectionVariables.set('testEmail', user.email);"
+      ] } }]
+    },
+    {
+      "name": "02 GET - List users",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Paginated data', () => { const body = pm.response.json(); pm.expect(body.data).to.be.an('array'); pm.expect(body.page).to.eql(1); pm.expect(body.limit).to.eql(5); });"
+      ] } }]
+    },
+    {
+      "name": "03 GET - Page 2, limit 3",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users?page=2&limit=3" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK and requested pagination', () => { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.page).to.eql(2); pm.expect(body.limit).to.eql(3); });"
+      ] } }]
+    },
+    {
+      "name": "04 GET - Search by email",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/users?search={{testEmail}}" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Search finds created user', () => { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.total).to.eql(1); pm.expect(body.data[0]._id).to.eql(pm.collectionVariables.get('userId')); });"
+      ] } }]
+    },
+    {
+      "name": "05 POST - Invalid age",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Invalid User\",\"age\":-5,\"email\":\"invalid-{{$guid}}@example.com\"}" },
+        "url": "{{baseUrl}}/api/users"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+        "pm.test('Error message exists', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+      ] } }]
+    },
+    {
+      "name": "06 PUT - Update user",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Nguyễn Văn B\",\"age\":21}" },
+        "url": "{{baseUrl}}/api/users/{{userId}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK and changed data', () => { pm.response.to.have.status(200); const user = pm.response.json().data; pm.expect(user.name).to.eql('Nguyễn Văn B'); pm.expect(user.age).to.eql(21); });"
+      ] } }]
+    },
+    {
+      "name": "07 DELETE - Delete user",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK and success message', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().message).to.eql('Xóa người dùng thành công'); });"
+      ] } }]
+    },
+    {
+      "name": "08 DELETE - Missing user",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }]
+    }
+  ]
+}
